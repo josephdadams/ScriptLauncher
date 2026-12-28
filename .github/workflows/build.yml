@@ -72,3 +72,72 @@ jobs:
                   APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
                   APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
                   APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+    # Native arm64 build for Raspberry Pi. robotjs is a native module, so this
+    # runs on a real arm64 host instead of cross-compiling on x64. 22.04 is
+    # deliberate: binaries built on 24.04 can require a newer glibc than
+    # Raspberry Pi OS Bookworm (2.36) provides.
+    build_linux_arm64:
+        name: Build for Raspberry Pi (native ARM64)
+        # electron-builder creates the draft release in build_desktop. Waiting
+        # for it avoids a race that could leave two drafts for one tag.
+        needs: build_desktop
+        runs-on: ubuntu-22.04-arm
+        steps:
+            - uses: actions/checkout@v3
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v3
+              with:
+                  node-version: 20
+
+            - name: Install build dependencies (RobotJS, native ARM64 fpm)
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y build-essential libx11-dev libxtst-dev libpng++-dev ruby ruby-dev rubygems
+                  sudo gem install --no-document fpm
+
+            - name: Install dependencies
+              run: yarn install
+
+            - name: Build App (typescript)
+              run: yarn build
+
+            - name: Build Electron App for ARM64 (AppImage + deb)
+              # --publish never: on a tag push electron-builder would otherwise
+              # upload to GitHub itself and fail for want of GH_TOKEN. The
+              # release step below uploads the artifacts instead.
+              # Output goes outside dist/ because package.json packages dist/**,
+              # which would put a second copy of Electron inside app.asar.
+              run: yarn run electron-builder --linux AppImage deb --arm64 --publish never -c.directories.output=release
+              env:
+                  # electron-builder's bundled fpm is x86-only and fails with
+                  # "Exec format error" on arm64.
+                  USE_SYSTEM_FPM: 'true'
+
+            # The app loads robotjs lazily, so a missing or wrong-architecture
+            # binary would otherwise only show up when a user sends input.
+            - name: Verify packaged app
+              run: |
+                  set -euo pipefail
+                  RESOURCES=release/linux-arm64-unpacked/resources
+                  rm -rf /tmp/asar-check
+                  npx asar extract "$RESOURCES/app.asar" /tmp/asar-check
+                  node -e "JSON.parse(require('fs').readFileSync('/tmp/asar-check/package.json', 'utf8'))"
+                  file "$RESOURCES/app.asar.unpacked/node_modules/robotjs/build/Release/robotjs.node" | tee /dev/stderr | grep -q aarch64
+
+            - name: Rename RPi Artifacts
+              run: |
+                  mkdir upload
+                  mv release/*.AppImage "upload/scriptlauncher-rpi-arm64-$GITHUB_REF_NAME.AppImage"
+                  mv release/*.deb "upload/scriptlauncher-rpi-arm64-$GITHUB_REF_NAME.deb"
+
+            - name: Upload RPi Build to Draft Release
+              uses: softprops/action-gh-release@v1
+              with:
+                  tag_name: ${{ github.ref_name }}
+                  files: upload/*
+                  fail_on_unmatched_files: true
+                  draft: true
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

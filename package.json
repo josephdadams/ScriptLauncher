@@ -61,6 +61,12 @@
             "category": "Utility",
             "icon": "assets/tray-icon.png"
         },
+        "deb": {
+            "fpm": [
+                "--depends",
+                "libasound2t64 | libasound2"
+            ]
+        },
         "generateUpdatesFilesForAllChannels": false
     },
     "dependencies": {
