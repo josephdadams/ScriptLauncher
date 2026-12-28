@@ -30,6 +30,24 @@ export function assertOptionalString(
     return assertString(value, name)
 }
 
+export function assertNonNegativeInteger(value: unknown, name: string): number {
+    // Number('') is 0, so a blank string has to be rejected explicitly
+    const n =
+        typeof value === 'string' && value.trim() !== '' ? Number(value) : value
+    if (
+        typeof n !== 'number' ||
+        !Number.isInteger(n) ||
+        n < 0 ||
+        !Number.isFinite(n)
+    ) {
+        throw new CommandError(
+            `Invalid or missing '${name}': expected a non-negative integer`,
+            400
+        )
+    }
+    return n
+}
+
 export function assertOneOf<T extends string>(
     value: unknown,
     allowed: readonly T[],
