@@ -31,7 +31,9 @@ export function assertOptionalString(
 }
 
 export function assertNonNegativeInteger(value: unknown, name: string): number {
-    const n = typeof value === 'string' ? Number(value) : value
+    // Number('') is 0, so a blank string has to be rejected explicitly
+    const n =
+        typeof value === 'string' && value.trim() !== '' ? Number(value) : value
     if (
         typeof n !== 'number' ||
         !Number.isInteger(n) ||

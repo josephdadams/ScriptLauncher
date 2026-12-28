@@ -78,4 +78,7 @@ test('assertNonNegativeInteger coerces numeric strings and rejects the rest', ()
         () => assertNonNegativeInteger(undefined, 'time'),
         CommandError
     )
+    // Number('') and Number('  ') are 0, which would mean "shut down now"
+    assert.throws(() => assertNonNegativeInteger('', 'time'), CommandError)
+    assert.throws(() => assertNonNegativeInteger('  ', 'time'), CommandError)
 })
