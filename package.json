@@ -53,7 +53,7 @@
         "win": {
             "target": "nsis",
             "icon": "assets/tray-icon.ico",
-            "requestedExecutionLevel": "requireAdministrator"
+            "requestedExecutionLevel": "highestAvailable"
         },
         "linux": {
             "target": [

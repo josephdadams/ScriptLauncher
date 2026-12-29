@@ -21,6 +21,16 @@ yarn start
 
 3. **Configure**: Right-click the tray icon and open **Settings** to set your password and preferences.
 
+### Windows permissions
+
+ScriptLauncher runs as the logged-in user, and so does everything it launches.
+Standard users get no administrator prompt. Administrator accounts are still
+asked to elevate, and their scripts run elevated.
+
+Settings are stored per Windows user. If a standard user previously started
+ScriptLauncher with an administrator's credentials, set the password and port
+again after upgrading, because that user starts with the default settings.
+
 ---
 
 ## 🛠 Development
