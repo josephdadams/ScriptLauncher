@@ -14,7 +14,9 @@ jobs:
         runs-on: ${{ matrix.os }}
         strategy:
             matrix:
-                os: [windows-latest, macos-latest, ubuntu-22.04]
+                # windows-latest ships Visual Studio 2026, which the node-gyp
+                # versions that compile robotjs do not recognise.
+                os: [windows-2022, macos-latest, ubuntu-22.04]
         steps:
             - uses: actions/checkout@v3
             - name: Setup Node.js
@@ -27,6 +29,13 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install -y libx11-dev libxtst-dev libpng++-dev rpm
+
+            # node-gyp 9 needs distutils, which Python 3.12 removed.
+            - name: Setup Python (Windows only)
+              if: matrix.os == 'windows-2022'
+              uses: actions/setup-python@v5
+              with:
+                  python-version: '3.11'
 
             - name: Install distutils via Homebrew (macOS only)
               if: matrix.os == 'macos-latest'
