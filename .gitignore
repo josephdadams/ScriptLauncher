@@ -35,6 +35,7 @@ yarn-error.log*
 
 # Compiled output
 dist/
+release/
 build/
 
 # Runtime data

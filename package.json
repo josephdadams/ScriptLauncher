@@ -18,6 +18,9 @@
     "build": {
         "appId": "com.josephadams.scriptlauncher",
         "productName": "scriptlauncher",
+        "directories": {
+            "output": "release"
+        },
         "files": [
             "dist/**/*",
             "!dist/**/*.test.*",
