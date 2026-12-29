@@ -7,6 +7,7 @@ import {
     runScript,
     runSystemCommand,
     shutdownSystem,
+    cancelMacShutdown,
     getSystemInfo,
     getInstalledFontFamilies,
 } from './systemUtils.js'
@@ -124,17 +125,20 @@ const systemCommands = {
     shutdown_cancel: withMeta(
         async (_, password, ctx) => {
             checkPassword(ctx as any, password)
+            if (process.platform === 'darwin') {
+                await cancelMacShutdown()
+                return `Shutdown cancelled.`
+            }
             const cmd =
                 process.platform === 'win32'
                     ? ['shutdown', '/a']
-                    : process.platform === 'darwin'
-                      ? ['sudo', 'shutdown', '-c']
-                      : ['shutdown', '-c']
+                    : ['shutdown', '-c']
             await runSystemCommand(cmd, 'Shutdown cancelled.')
             return `Shutdown cancelled.`
         },
         {
-            description: 'Cancel a pending shutdown',
+            description:
+                'Cancel a pending shutdown (macOS: needs passwordless sudo for "/usr/bin/pkill -u 0 -x shutdown")',
             paramsExample: {},
             requiresPassword: true,
             usesEmit: true,

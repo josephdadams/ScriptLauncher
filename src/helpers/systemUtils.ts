@@ -1,8 +1,10 @@
 // --- helpers/systemUtils.ts ---
-import { spawn } from 'child_process'
+import { execFile, spawn } from 'child_process'
+import { promisify } from 'util'
 import { Socket } from 'socket.io'
 import systeminformation from 'systeminformation'
 import { getFonts } from 'font-list'
+import { CommandError } from './errors.js'
 import { EVENTS } from './events.js'
 
 export async function getSystemInfo() {
@@ -142,4 +144,29 @@ export function shutdownSystem(minutes: number, socket?: Socket) {
     }
 
     runSystemCommand(shutdownCmd, msg, socket)
+}
+
+// macOS `shutdown` has no cancel option; shutdown(8) says to SIGTERM the
+// waiting process, which is root's. The sudoers rule must match these
+// arguments exactly, so changing them breaks existing setups.
+const MAC_CANCEL_COMMAND = ['/usr/bin/pkill', '-u', '0', '-x', 'shutdown']
+
+export async function cancelMacShutdown(): Promise<void> {
+    try {
+        // -n: fail instead of waiting for a password nobody can type.
+        await promisify(execFile)('sudo', ['-n', ...MAC_CANCEL_COMMAND])
+    } catch (err: any) {
+        const stderr = err.stderr?.trim()
+        // pkill exits 1 silently on no match; sudo also exits 1 when it
+        // refuses, but says why on stderr.
+        if (err.code === 1 && !stderr) {
+            throw new CommandError('No pending shutdown to cancel.', 409)
+        }
+        throw new CommandError(
+            `Shutdown not cancelled: ${stderr || err.message}. ` +
+                'If sudo refused, add this line with visudo: ' +
+                `<user> ALL=(root) NOPASSWD: ${MAC_CANCEL_COMMAND.join(' ')}`,
+            500
+        )
+    }
 }
