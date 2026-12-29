@@ -112,6 +112,17 @@ Send any command with JSON body:
 
 Returns a list of all available commands with metadata.
 
+### 🍎 macOS: Cancelling a Shutdown
+
+On macOS, `shutdown`, `reboot` and `shutdown_cancel` use `sudo`, which must work
+without a password. If your sudoers file only allows specific commands,
+`shutdown_cancel` needs its own line. Run `sudo visudo` and add this, replacing
+`<user>` with the account that runs ScriptLauncher:
+
+```
+<user> ALL=(root) NOPASSWD: /usr/bin/pkill -u 0 -x shutdown
+```
+
 ---
 
 ## 🔒 Security
