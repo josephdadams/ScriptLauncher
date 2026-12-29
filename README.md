@@ -38,7 +38,7 @@ yarn start
 
 ```bash
 yarn build        # Transpile code
-yarn dist         # Create platform-specific installers
+npx electron-builder --publish never  # Create installers for this platform
 ```
 
 ---
